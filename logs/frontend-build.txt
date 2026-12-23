@@ -1,0 +1,8 @@
+
+> taskboard-frontend@1.0.0 build
+> node --check src/app.js && node build.js
+
+  copied index.html (2835 bytes)
+  copied app.js (4224 bytes)
+  copied style.css (3520 bytes)
+Frontend build OK -> dist/

@@ -1,0 +1,10 @@
+namespace/taskboard unchanged
+secret/taskboard-db-secret configured
+configmap/taskboard-config unchanged
+persistentvolumeclaim/postgres-pvc created
+deployment.apps/database created
+service/database created
+deployment.apps/backend created
+service/backend created
+deployment.apps/frontend created
+service/frontend created

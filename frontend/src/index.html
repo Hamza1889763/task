@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskBoard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▦</span>
+      <h1 id="app-title">TaskBoard</h1>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="board" id="nav-board">Board</button>
+      <button class="nav-btn" data-view="about" id="nav-about">System Status</button>
+    </nav>
+    <div id="api-status" class="api-status pending">Checking API…</div>
+  </header>
+
+  <main>
+    <section id="view-board" class="view">
+      <form id="task-form" class="task-form" autocomplete="off">
+        <input id="task-title" name="title" type="text" placeholder="What needs to be done?" maxlength="120">
+        <input id="task-desc" name="description" type="text" placeholder="Description (optional)">
+        <select id="task-priority" name="priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button type="submit" id="add-task-btn">Add Task</button>
+      </form>
+      <p id="form-error" class="form-error" role="alert"></p>
+
+      <div class="board">
+        <div class="column" data-status="todo">
+          <h2>To Do <span class="count" id="count-todo">0</span></h2>
+          <ul class="cards" id="col-todo"></ul>
+        </div>
+        <div class="column" data-status="in-progress">
+          <h2>In Progress <span class="count" id="count-in-progress">0</span></h2>
+          <ul class="cards" id="col-in-progress"></ul>
+        </div>
+        <div class="column" data-status="done">
+          <h2>Done <span class="count" id="count-done">0</span></h2>
+          <ul class="cards" id="col-done"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-about" class="view hidden">
+      <h2>System Status</h2>
+      <p>Three-tier architecture: <b>Nginx frontend</b> → <b>Express API</b> → <b>PostgreSQL</b>.</p>
+      <table class="status-table">
+        <tbody>
+          <tr><th>Frontend</th><td id="st-frontend">Serving from Nginx</td></tr>
+          <tr><th>Backend API</th><td id="st-backend">–</td></tr>
+          <tr><th>Database</th><td id="st-database">–</td></tr>
+          <tr><th>DB name</th><td id="st-dbname">–</td></tr>
+          <tr><th>DB server time</th><td id="st-dbtime">–</td></tr>
+          <tr><th>Backend pod / host</th><td id="st-pod">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>TaskBoard · DevOps for Cloud Computing (CSC418) · Docker · Kubernetes · CI/CD · Selenium</footer>
+  <script src="app.js"></script>
+</body>
+</html>

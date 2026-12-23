@@ -1,0 +1,173 @@
+# TaskBoard CI/CD pipeline (GitHub Actions)
+# Stages: Build -> Test -> Docker build & push -> Deploy to Kubernetes
+#
+# Registry: Docker Hub when the repository secrets DOCKERHUB_USERNAME and
+# DOCKERHUB_TOKEN are set; otherwise GitHub Container Registry (ghcr.io),
+# which needs no extra secrets.
+name: TaskBoard CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+env:
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  # ---------------------------------------------------------------- 1. BUILD
+  build:
+    name: 1 - Build (frontend + backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  # ----------------------------------------------------------------- 2. TEST
+  test:
+    name: 2 - Automated tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Backend unit/API tests
+        working-directory: backend
+        run: |
+          npm install
+          npm test
+      - name: Frontend checks
+        working-directory: frontend
+        run: npm test
+      - name: Integration test with docker compose
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8080/api/health && break
+            sleep 2
+          done
+          curl -fs http://localhost:8080/api/health | grep '"database":"connected"'
+          curl -fs http://localhost:8080/api/tasks
+          docker compose ps
+      - name: Selenium end-to-end tests
+        working-directory: selenium-tests
+        run: |
+          npm install
+          BASE_URL=http://localhost:8080 HEADLESS=1 npm test
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  # -------------------------------------------------------- 3. DOCKER PUSH
+  docker:
+    name: 3 - Docker build & push
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      registry: ${{ steps.reg.outputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose registry
+        id: reg
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          if [ -n "$DH_USER" ]; then
+            echo "registry=docker.io/${DH_USER,,}" >> "$GITHUB_OUTPUT"
+          else
+            echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Log in to Docker Hub
+        if: startsWith(steps.reg.outputs.registry, 'docker.io')
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Log in to GHCR
+        if: startsWith(steps.reg.outputs.registry, 'ghcr.io')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push images
+        run: |
+          REG=${{ steps.reg.outputs.registry }}
+          for svc in frontend backend database; do
+            docker build -t $REG/taskboard-$svc:$IMAGE_TAG -t $REG/taskboard-$svc:latest ./$svc
+            docker push $REG/taskboard-$svc:$IMAGE_TAG
+            docker push $REG/taskboard-$svc:latest
+          done
+
+  # ------------------------------------------------------- 4. DEPLOY TO K8S
+  deploy:
+    name: 4 - Deploy to Kubernetes
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Kubernetes cluster (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: taskboard
+      - name: Log in to GHCR
+        if: startsWith(needs.docker.outputs.registry, 'ghcr.io')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull pushed images from the registry into the cluster
+        run: |
+          REG=${{ needs.docker.outputs.registry }}
+          for svc in frontend backend database; do
+            docker pull $REG/taskboard-$svc:$IMAGE_TAG
+            docker tag $REG/taskboard-$svc:$IMAGE_TAG $REG/taskboard-$svc:latest
+            kind load docker-image $REG/taskboard-$svc:latest --name taskboard
+          done
+      - name: Apply manifests
+        run: |
+          REG=${{ needs.docker.outputs.registry }}
+          mkdir -p rendered
+          for f in k8s/*.yaml; do sed "s#DOCKERHUB_USER#$REG#g" "$f" > "rendered/$(basename $f)"; done
+          kubectl apply -f rendered/00-namespace-config.yaml
+          kubectl apply -f rendered/
+      - name: Wait for rollout
+        run: |
+          kubectl -n taskboard rollout status deploy/database --timeout=180s
+          kubectl -n taskboard rollout status deploy/backend  --timeout=180s
+          kubectl -n taskboard rollout status deploy/frontend --timeout=180s
+      - name: Verify deployment
+        run: |
+          kubectl -n taskboard get pods -o wide
+          kubectl -n taskboard get svc
+          kubectl -n taskboard port-forward svc/frontend 8080:80 &
+          sleep 5
+          curl -fs http://localhost:8080/api/health

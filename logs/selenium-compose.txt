@@ -1,0 +1,19 @@
+
+> taskboard-selenium-tests@1.0.0 test
+> node --test --test-reporter=spec taskboard.e2e.test.js
+
+✔ TC1 - Homepage loads with title and three board columns (1770.5959ms)
+✔ TC2 - Frontend reaches backend API and database (health badge) (73.6905ms)
+✔ TC3 - Form validation: empty title shows an error (198.9198ms)
+✔ TC4 - Create a task: it appears in the To Do column (622.5931ms)
+✔ TC5 - Button behaviour: move task To Do -> In Progress -> Done (990.7929ms)
+✔ TC6 - Navigation: System Status page shows DB connection (767.8329ms)
+✔ TC7 - Delete the task created by the test (501.2182ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7176.7543

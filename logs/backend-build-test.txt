@@ -1,0 +1,24 @@
+
+> taskboard-backend@1.0.0 build
+> node --check src/server.js && node --check src/app.js && node --check src/db.js && echo Backend build OK
+
+Backend build OK
+
+> taskboard-backend@1.0.0 test
+> node --test --test-reporter=spec tests/api.test.js
+
+✔ GET /api/health reports database connected (97.5916ms)
+✔ POST /api/tasks creates a task with defaults (71.5531ms)
+✔ POST /api/tasks rejects an empty title (18.6944ms)
+✔ POST /api/tasks rejects an invalid status (13.5458ms)
+✔ PUT /api/tasks/:id moves a task to done (15.725ms)
+✔ GET /api/tasks/stats counts tasks per column (15.7023ms)
+✔ DELETE /api/tasks/:id removes the task, then 404 (14.5114ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1382.3136

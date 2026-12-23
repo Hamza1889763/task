@@ -1,0 +1,9 @@
+{
+  "name": "taskboard-frontend",
+  "version": "1.0.0",
+  "description": "TaskBoard web UI (static HTML/CSS/JS served by Nginx)",
+  "scripts": {
+    "build": "node --check src/app.js && node build.js",
+    "test": "node --check src/app.js && node build.js"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "taskboard-backend",
+  "version": "1.0.0",
+  "description": "TaskBoard REST API (Express + PostgreSQL)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node --check src/server.js && node --check src/app.js && node --check src/db.js && echo Backend build OK",
+    "test": "node --test --test-reporter=spec tests/api.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "taskboard-selenium-tests",
+  "version": "1.0.0",
+  "description": "End-to-end Selenium tests for TaskBoard",
+  "scripts": {
+    "test": "node --test --test-reporter=spec taskboard.e2e.test.js"
+  },
+  "dependencies": {
+    "selenium-webdriver": "^4.27.0"
+  }
+}

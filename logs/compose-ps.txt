@@ -1,0 +1,4 @@
+NAME                 IMAGE                                 COMMAND                  SERVICE    CREATED          STATUS                             PORTS
+taskboard-backend    taskboard/taskboard-backend:latest    "docker-entrypoint.s…"   backend    18 seconds ago   Up 11 seconds (health: starting)   0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp
+taskboard-db         taskboard/taskboard-database:latest   "docker-entrypoint.s…"   database   18 seconds ago   Up 17 seconds (healthy)            5432/tcp
+taskboard-frontend   taskboard/taskboard-frontend:latest   "/docker-entrypoint.…"   frontend   18 seconds ago   Up 11 seconds (health: starting)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
